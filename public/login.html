@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — SmartFinance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js"></script>
+    <style> body { font-family: 'Inter', sans-serif; background-color: #050508; } </style>
+</head>
+<body class="text-white">
+    <div class="min-h-screen flex">
+        <!-- Left Branding Side -->
+        <div class="hidden lg:flex w-1/2 bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 relative items-center justify-center p-12 overflow-hidden">
+            <div class="absolute inset-0 bg-grid opacity-10" style="background-image: linear-gradient(to right, rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.1) 1px, transparent 1px); background-size: 40px 40px;"></div>
+            <div class="relative z-10 max-w-md">
+                <i class="fas fa-chart-pie text-5xl text-indigo-400 mb-8"></i>
+                <h2 class="text-4xl font-bold mb-4 leading-tight">Intelligent wealth management for modern families.</h2>
+                <p class="text-indigo-200/80 text-lg">Join thousands optimizing their financial smartness with data-driven insights.</p>
+            </div>
+        </div>
+
+        <!-- Right Form Side -->
+        <div class="w-full lg:w-1/2 flex items-center justify-center p-8">
+            <div class="w-full max-w-md">
+                <a href="/" class="inline-flex items-center gap-2 text-gray-400 hover:text-white mb-10 transition-colors">
+                    <i class="fas fa-arrow-left"></i> Back to Home
+                </a>
+                
+                <h1 class="text-3xl font-bold mb-2">Welcome Back</h1>
+                <p class="text-gray-400 mb-10">Enter your credentials to access your dashboard.</p>
+
+                <form action="/api/login" method="POST" class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+                        <div class="relative">
+                            <i class="fas fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                            <input type="email" name="email" required placeholder="you@example.com" class="w-full bg-gray-900/50 border border-gray-800 rounded-xl py-4 pl-12 pr-4 text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-300 mb-2">Password</label>
+                        <div class="relative">
+                            <i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                            <input type="password" name="password" required placeholder="••••••••" class="w-full bg-gray-900/50 border border-gray-800 rounded-xl py-4 pl-12 pr-4 text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-4 rounded-xl transition-all duration-300 hover:scale-[1.02] glow">
+                        Sign In to Dashboard <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </form>
+
+                <p class="text-center text-gray-400 mt-8">
+                    Don't have an account? <a href="/signup.html" class="text-indigo-400 hover:text-indigo-300 font-medium">Create one</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

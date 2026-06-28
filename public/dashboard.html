@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — SmartFinance</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #050508; color: #fff; }
+        ::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-track { background: #050508; } ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .card-hover { transition: all 0.3s ease; } .card-hover:hover { transform: translateY(-4px); border-color: rgba(99, 102, 241, 0.3); }
+        .loader { border: 4px solid #333; border-top: 4px solid #6366f1; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .gradient-border { border: 1px solid transparent; border-image: linear-gradient(135deg, #6366f1, #a855f7, #ec4899) 1; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 flex flex-col items-center justify-center bg-[#050508] z-50">
+        <div class="loader mb-4"></div>
+        <p class="text-gray-400">Loading your financial data...</p>
+    </div>
+
+    <!-- Profile Setup Modal -->
+    <div id="profile-section" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); backdrop-filter:blur(12px); z-index:40; justify-content:center; align-items:center; padding: 2rem;">
+        <div class="glass rounded-3xl p-10 max-w-lg w-full shadow-2xl">
+            <div class="text-center mb-8">
+                <div class="inline-block p-4 bg-indigo-500/10 rounded-2xl mb-4 border border-indigo-500/20">
+                    <i class="fas fa-user-gear text-3xl text-indigo-400"></i>
+                </div>
+                <h2 class="text-2xl font-bold mb-2">Setup Your Financial Profile</h2>
+                <p class="text-gray-400">We use this data to calculate your exact budget.</p>
+            </div>
+            <form id="profile-form" class="space-y-5">
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Monthly Income ($)</label>
+                    <input type="number" name="income" required placeholder="5000" class="w-full bg-gray-900/80 border border-gray-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Family Members</label>
+                    <input type="number" name="familySize" required placeholder="4" class="w-full bg-gray-900/80 border border-gray-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-400 mb-2">Your Role</label>
+                    <select name="familyRole" required class="w-full bg-gray-900/80 border border-gray-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500">
+                        <option value="" disabled selected>Select role...</option>
+                        <option value="Student">Student</option>
+                        <option value="Head of Family">Head of Family</option>
+                        <option value="Wife/Spouse">Wife/Spouse</option>
+                        <option value="Dependent">Dependent</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-4 rounded-xl transition-all mt-4">Activate Dashboard</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div id="dashboard-content" style="display:none;" class="flex min-h-screen">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 glass border-r border-white/5 p-6 flex flex-col hidden md:flex">
+            <div class="flex items-center gap-3 mb-10 px-2">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center">
+                    <i class="fas fa-chart-pie text-white"></i>
+                </div>
+                <span class="font-bold text-lg">SmartFinance</span>
+            </div>
+            <nav class="flex flex-col gap-2 flex-grow">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 bg-indigo-500/10 text-indigo-400 rounded-xl font-medium border border-indigo-500/20"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="#" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-white/5 rounded-xl transition-colors"><i class="fas fa-receipt"></i> Transactions</a>
+                <a href="#" class="flex items-center gap-3 px-4 py-3 text-gray-400 hover:bg-white/5 rounded-xl transition-colors"><i class="fas fa-piggy-bank"></i> Investments</a>
+            </nav>
+            <a href="/api/logout" class="flex items-center gap-3 px-4 py-3 text-red-400 hover:bg-red-500/10 rounded-xl transition-colors mt-auto">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-6 md:p-10 overflow-y-auto w-full">
+            <!-- Header -->
+            <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
+                <div>
+                    <p class="text-gray-400 text-sm">Welcome back,</p>
+                    <h1 id="welcome" class="text-3xl font-bold">User</h1>
+                </div>
+                <div class="glass px-6 py-3 rounded-2xl flex items-center gap-4 border border-white/5">
+                    <i class="fas fa-brain text-indigo-400 text-xl"></i>
+                    <div>
+                        <p class="text-xs text-gray-400">Smartness Score</p>
+                        <p id="score" class="text-xl font-bold text-white">0/100</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Grand Total & Profile Box -->
+            <div class="glass card-hover rounded-3xl p-6 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/5">
+                        <p class="text-xs text-gray-400 mb-1">Monthly Income</p>
+                        <p id="profile-income" class="text-2xl font-bold text-emerald-400">$0</p>
+                    </div>
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/5">
+                        <p class="text-xs text-gray-400 mb-1">Total Expenses</p>
+                        <p id="total-expenses" class="text-2xl font-bold text-red-400">$0</p>
+                    </div>
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/5">
+                        <p class="text-xs text-gray-400 mb-1">Investment Profit/Loss</p>
+                        <p id="inv-profit" class="text-2xl font-bold text-white">$0</p>
+                    </div>
+                    <div class="bg-indigo-500/10 p-4 rounded-xl border border-indigo-500/20">
+                        <p class="text-xs text-gray-400 mb-1">Grand Total Earnings</p>
+                        <p id="grand-total" class="text-2xl font-bold text-indigo-400">$0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bento Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <!-- Doughnut Chart -->
+                <div class="glass card-hover rounded-3xl p-6 col-span-1 md:col-span-2 row-span-2">
+                    <h2 class="text-lg font-semibold mb-6">Budget Allocation Strategy</h2>
+                    <div class="relative w-full h-72 flex items-center justify-center">
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Report Card -->
+                <div id="score-card" class="glass card-hover rounded-3xl p-6 flex flex-col border-l-4 border-transparent">
+                    <div class="flex items-center gap-3 mb-4">
+                        <i class="fas fa-clipboard-list text-2xl text-yellow-400"></i>
+                        <h3 class="text-lg font-semibold">Report Card</h3>
+                    </div>
+                    <div class="mb-4">
+                        <p class="text-xs text-emerald-400 font-bold uppercase mb-1">Good At:</p>
+                        <ul id="good-at-list" class="list-disc list-inside text-sm text-gray-300 space-y-1"></ul>
+                    </div>
+                    <div>
+                        <p class="text-xs text-red-400 font-bold uppercase mb-1">Needs Work:</p>
+                        <ul id="bad-at-list" class="list-disc list-inside text-sm text-gray-300 space-y-1"></ul>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="glass card-hover rounded-3xl p-6 flex flex-col justify-between">
+                    <div class="flex items-center gap-3 mb-2">
+                        <i class="fas fa-home text-indigo-400 text-xl"></i>
+                        <h3 class="font-semibold text-gray-300">Needs Limit</h3>
+                    </div>
+                    <p id="spend" class="text-3xl font-bold text-indigo-400 mt-4">$0</p>
+                </div>
+            </div>
+
+            <!-- AI Investment Recommendations (NEW) -->
+            <div class="glass card-hover rounded-3xl p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-6 flex items-center gap-2"><i class="fas fa-robot text-indigo-400"></i> AI Investment Recommendations</h2>
+                <p class="text-gray-400 text-sm mb-4">Based on your profile, here is exactly how you should distribute your $<span id="rec-total">0</span> investment budget:</p>
+                <div id="recommendation-list" class="grid grid-cols-1 md:grid-cols-4 gap-4"></div>
+            </div>
+
+            <!-- Bar Chart Row -->
+            <div class="glass card-hover rounded-3xl p-6 mb-6">
+                <h2 class="text-lg font-semibold mb-6">Financial Overview</h2>
+                <div class="relative w-full h-64">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Add Expense & Transactions -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="glass card-hover rounded-3xl p-6">
+                    <h2 class="text-lg font-semibold mb-4">Add Expense</h2>
+                    <form id="expense-form" class="space-y-4">
+                        <input type="text" name="description" required placeholder="Description" class="w-full bg-gray-900/80 border border-gray-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500">
+                        <input type="number" name="amount" required placeholder="Amount ($)" class="w-full bg-gray-900/80 border border-gray-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-indigo-500">
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+                            <i class="fas fa-plus-circle"></i> Add Expense
+                        </button>
+                    </form>
+                </div>
+                <div class="glass card-hover rounded-3xl p-6 col-span-1 md:col-span-2">
+                    <h2 class="text-lg font-semibold mb-4">Recent Expenses</h2>
+                    <div id="expense-list" class="space-y-3 max-h-64 overflow-y-auto pr-2">
+                        <div class="text-center text-gray-500 py-8">No transactions yet.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Investment Section -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass card-hover rounded-3xl p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2"><i class="fas fa-coins text-emerald-400"></i> Investment Jar</h2>
+                    <form id="investment-form" class="space-y-4">
+                        <input type="text" name="description" required placeholder="Investment Name (e.g. Stocks)" class="w-full bg-gray-900/80 border border-gray-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500">
+                        <input type="number" name="amountInvested" required placeholder="Amount Invested ($)" class="w-full bg-gray-900/80 border border-gray-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500">
+                        <input type="number" name="amountReturned" required placeholder="Amount Returned ($)" class="w-full bg-gray-900/80 border border-gray-700 rounded-xl py-3 px-4 text-white focus:outline-none focus:border-emerald-500">
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-3 rounded-xl transition-all flex items-center justify-center gap-2">
+                            <i class="fas fa-plus-circle"></i> Log Investment
+                        </button>
+                    </form>
+                </div>
+                <div class="glass card-hover rounded-3xl p-6 col-span-1 md:col-span-2">
+                    <h2 class="text-lg font-semibold mb-4">Investment History</h2>
+                    <div id="investment-list" class="space-y-3 max-h-64 overflow-y-auto pr-2">
+                        <div class="text-center text-gray-500 py-8">No investments logged yet.</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let budgetChart = null;
+        let barChart = null;
+        let currentUserData = { user: {}, expenses: [], investments: [] };
+
+        // Fixed fetch wrapper
+        async function safeFetch(url, formElement) {
+            const formData = new FormData(formElement);
+            const urlEncodedData = new URLSearchParams(formData).toString();
+            
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: urlEncodedData,
+                credentials: 'same-origin'
+            });
+            
+            const text = await res.text();
+            try {
+                const data = JSON.parse(text);
+                if (!res.ok) {
+                    if (res.status === 401) {
+                        alert("Your session expired. Please log in again.");
+                        window.location.href = '/login.html';
+                    } else {
+                        alert("Error: " + (data.error || "Server failed to process request."));
+                    }
+                    return null;
+                }
+                return data;
+            } catch (e) {
+                console.error("HTML Response instead of JSON:", text);
+                alert("Server error. Did you restart the server (node server.js) after pasting the new code?");
+                return null;
+            }
+        }
+
+        // Fetch data on load
+        fetch('/api/data', { credentials: 'same-origin' })
+            .then(res => {
+                if (!res.ok || !(res.headers.get('content-type') || '').includes('application/json')) {
+                    throw new Error("Not logged in");
+                }
+                return res.json();
+            })
+            .then(data => {
+                document.getElementById('loading-screen').style.display = 'none';
+                if (!data.user) return window.location.href = '/login.html';
+                
+                currentUserData = data;
+                currentUserData.investments = data.investments || [];
+                document.getElementById('welcome').innerText = data.user.name;
+
+                if (data.user.income === 0) {
+                    document.getElementById('profile-section').style.display = 'flex';
+                } else {
+                    document.getElementById('dashboard-content').style.display = 'flex';
+                    renderDashboard(data.user, data.expenses, data.investments);
+                }
+            })
+            .catch(() => {
+                window.location.href = '/login.html';
+            });
+
+        // Handle Profile Form
+        document.getElementById('profile-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const response = await safeFetch('/api/profile', this);
+            if(response && response.success) {
+                document.getElementById('profile-section').style.display = 'none';
+                document.getElementById('dashboard-content').style.display = 'flex';
+                
+                const formData = new FormData(this);
+                const data = Object.fromEntries(formData);
+                currentUserData.user = { ...currentUserData.user, ...data, income: Number(data.income), familySize: Number(data.familySize) };
+                renderDashboard(currentUserData.user, currentUserData.expenses, currentUserData.investments);
+            }
+        });
+
+        // Handle Expense Form
+        document.getElementById('expense-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const response = await safeFetch('/api/expenses', this);
+            if(response && response.success) {
+                currentUserData.expenses.unshift(response.expense);
+                renderDashboard(currentUserData.user, currentUserData.expenses, currentUserData.investments);
+                this.reset();
+            }
+        });
+
+        // Handle Investment Form
+        document.getElementById('investment-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const response = await safeFetch('/api/investments', this);
+            if(response && response.success) {
+                if(!currentUserData.investments) currentUserData.investments = [];
+                currentUserData.investments.unshift(response.investment);
+                renderDashboard(currentUserData.user, currentUserData.expenses, currentUserData.investments);
+                this.reset();
+            }
+        });
+
+        function renderDashboard(user, expenses, investments) {
+            expenses = expenses || [];
+            investments = investments || [];
+
+            let needs = 50, wants = 30, invest = 20;
+            if (user.familySize > 1) {
+                needs += (user.familySize - 1) * 3;
+                wants -= (user.familySize - 1) * 1.5;
+                invest -= (user.familySize - 1) * 1.5;
+            }
+            if (user.familyRole === 'Head of Family') { invest += 5; wants -= 5; }
+            else if (user.familyRole === 'Student') { needs += 10; invest -= 10; }
+            else if (user.familyRole === 'Wife/Spouse') { wants += 5; invest -= 5; }
+
+            invest = Math.max(5, invest); wants = Math.max(5, wants); needs = Math.max(20, needs);
+            const totalPerc = needs + wants + invest;
+            const spendAmt = Math.round((user.income * needs) / totalPerc);
+            const wantsAmt = Math.round((user.income * wants) / totalPerc);
+            const investAmt = Math.round((user.income * invest) / totalPerc);
+            
+            document.getElementById('spend').innerText = `$${spendAmt}`;
+            document.getElementById('profile-income').innerText = `$${user.income}`;
+
+            const totalExp = expenses.reduce((acc, curr) => acc + curr.amount, 0);
+            document.getElementById('total-expenses').innerText = `$${totalExp}`;
+            
+            // Calculate Investments
+            const totalInvested = investments.reduce((acc, curr) => acc + curr.amountInvested, 0);
+            const totalReturned = investments.reduce((acc, curr) => acc + curr.amountReturned, 0);
+            const profitLoss = totalReturned - totalInvested;
+            
+            document.getElementById('inv-profit').innerText = `${profitLoss >= 0 ? '+' : ''}$${profitLoss}`;
+            document.getElementById('inv-profit').className = `text-2xl font-bold ${profitLoss >= 0 ? 'text-emerald-400' : 'text-red-400'}`;
+
+            const grandTotal = (user.income - totalExp) + profitLoss;
+            document.getElementById('grand-total').innerText = `$${grandTotal}`;
+
+            // Render Expense List
+            const list = document.getElementById('expense-list');
+            if (expenses.length > 0) {
+                list.innerHTML = expenses.map(e => `
+                    <div class="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5 hover:bg-white/10 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-red-500/10 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-shopping-cart text-red-400 text-sm"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-sm">${e.description}</p>
+                                <p class="text-xs text-gray-500">${new Date(e.date).toLocaleDateString()}</p>
+                            </div>
+                        </div>
+                        <span class="text-red-400 font-semibold">-$${e.amount}</span>
+                    </div>
+                `).join('');
+            } else {
+                list.innerHTML = '<div class="text-center text-gray-500 py-8">No transactions yet.</div>';
+            }
+
+            // Render Investment List
+            const invList = document.getElementById('investment-list');
+            if (investments.length > 0) {
+                invList.innerHTML = investments.map(inv => {
+                    const invProfit = inv.amountReturned - inv.amountInvested;
+                    const profitPerc = inv.amountInvested > 0 ? ((invProfit / inv.amountInvested) * 100).toFixed(1) : 0;
+                    return `
+                        <div class="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/5 hover:bg-white/10 transition-colors">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-emerald-500/10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-chart-line text-emerald-400 text-sm"></i>
+                                </div>
+                                <div>
+                                    <p class="font-medium text-sm">${inv.description}</p>
+                                    <p class="text-xs text-gray-500">Invested: $${inv.amountInvested} | Returned: $${inv.amountReturned}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-semibold ${invProfit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${invProfit >= 0 ? '+' : ''}$${invProfit}</span>
+                                <p class="text-xs ${invProfit >= 0 ? 'text-emerald-400' : 'text-red-400'}">(${profitPerc}%)</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                invList.innerHTML = '<div class="text-center text-gray-500 py-8">No investments logged yet.</div>';
+            }
+
+            // AI Investment Recommendations Logic
+            document.getElementById('rec-total').innerText = investAmt;
+            const recList = document.getElementById('recommendation-list');
+            
+            if (investAmt > 0) {
+                // Base allocations
+                let emergencyFund = user.familySize > 2 ? 0.30 : 0.20; // Bigger families need bigger safety nets
+                let stocks = 0.40;
+                let bonds = 0.20;
+                let crypto = 0.10;
+
+                // Adjust based on role
+                if (user.familyRole === 'Student') {
+                    stocks = 0.50; crypto = 0.20; bonds = 0.10; emergencyFund = 0.20; // Higher risk/reward
+                } else if (user.familyRole === 'Head of Family') {
+                    stocks = 0.40; crypto = 0.05; bonds = 0.25; emergencyFund = 0.30; // Safer, focus on stability
+                } else if (user.familyRole === 'Wife/Spouse') {
+                    stocks = 0.35; crypto = 0.05; bonds = 0.30; emergencyFund = 0.30; // Balanced, focus on security
+                }
+
+                const recs = [
+                    { name: 'Emergency Fund', desc: 'High-Yield Savings', percent: Math.round(emergencyFund*100), amount: Math.round(investAmt * emergencyFund), icon: 'fa-shield-halved', color: 'text-blue-400' },
+                    { name: 'Index Funds / ETFs', desc: 'S&P 500 or Total Market', percent: Math.round(stocks*100), amount: Math.round(investAmt * stocks), icon: 'fa-chart-line', color: 'text-emerald-400' },
+                    { name: 'Bonds / Fixed Income', desc: 'Government or Corporate', percent: Math.round(bonds*100), amount: Math.round(investAmt * bonds), icon: 'fa-building-columns', color: 'text-purple-400' },
+                    { name: 'Crypto / High Risk', desc: 'Bitcoin or Ethereum', percent: Math.round(crypto*100), amount: Math.round(investAmt * crypto), icon: 'fa-coins', color: 'text-yellow-400' }
+                ];
+
+                recList.innerHTML = recs.map(r => `
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/5 hover:bg-white/10 transition-colors">
+                        <div class="flex items-center gap-3 mb-2">
+                            <i class="fas ${r.icon} ${r.color} text-xl"></i>
+                            <div>
+                                <p class="font-semibold text-sm">${r.name}</p>
+                                <p class="text-xs text-gray-500">${r.desc}</p>
+                            </div>
+                        </div>
+                        <div class="mt-3 flex items-end justify-between">
+                            <span class="text-lg font-bold text-white">$${r.amount}</span>
+                            <span class="text-xs text-gray-400">${r.percent}%</span>
+                        </div>
+                        <div class="w-full bg-gray-800 rounded-full h-1.5 mt-2">
+                            <div class="${r.color.replace('text', 'bg')} h-1.5 rounded-full" style="width: ${r.percent}%"></div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                recList.innerHTML = '<div class="col-span-4 text-center text-gray-500 py-4">No investment budget available. Increase your income or reduce expenses.</div>';
+            }
+
+            // Smartness Score
+            let score = 100 - ((totalExp / user.income) * 100);
+            if (totalExp > user.income) score = 10;
+            score = Math.max(0, Math.min(100, Math.round(score)));
+            
+            document.getElementById('score').innerText = `${score}/100`;
+
+            let goodAt = [];
+            let badAt = [];
+
+            if (totalExp < spendAmt) goodAt.push("Keeping basic needs under budget");
+            else badAt.push("Overspending on basic needs");
+
+            if (investments.length > 0 && profitLoss > 0) goodAt.push("Making profitable investments");
+            else if (investments.length > 0 && profitLoss < 0) badAt.push("Investments are currently at a loss");
+
+            if (score > 70) goodAt.push("Excellent overall financial discipline");
+            else if (score < 40) badAt.push("Spending more than you earn");
+
+            if (goodAt.length === 0) goodAt.push("Keep tracking to find your strengths!");
+            if (badAt.length === 0) badAt.push("No major red flags right now!");
+
+            document.getElementById('good-at-list').innerHTML = goodAt.map(item => `<li>${item}</li>`).join('');
+            document.getElementById('bad-at-list').innerHTML = badAt.map(item => `<li>${item}</li>`).join('');
+
+            const scoreCard = document.getElementById('score-card');
+            if (score > 70) scoreCard.style.borderLeftColor = '#10b981';
+            else if (score > 40) scoreCard.style.borderLeftColor = '#f59e0b';
+            else scoreCard.style.borderLeftColor = '#ef4444';
+
+            // Charts
+            if(budgetChart) budgetChart.destroy();
+            if(barChart) barChart.destroy();
+
+            const ctx1 = document.getElementById('budgetChart').getContext('2d');
+            budgetChart = new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Needs', 'Wants', 'Invest'],
+                    datasets: [{
+                        data: [spendAmt, wantsAmt, investAmt],
+                        backgroundColor: ['#6366f1', '#a855f7', '#10b981'],
+                        borderWidth: 0,
+                        hoverOffset: 8
+                    }]
+                },
+                options: { cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: '#fff' } } } }
+            });
+
+            const ctx2 = document.getElementById('barChart').getContext('2d');
+            barChart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Income', 'Expenses', 'Savings Potential'],
+                    datasets: [{
+                        label: 'Amount ($)',
+                        data: [user.income, totalExp, investAmt],
+                        backgroundColor: ['#10b981', '#ef4444', '#6366f1'],
+                        borderRadius: 8,
+                        barThickness: 50
+                    }]
+                },
+                options: {
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: 'rgba(255,255,255,0.1)' }, ticks: { color: '#a1a1aa' } },
+                        x: { grid: { display: false }, ticks: { color: '#a1a1aa' } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
